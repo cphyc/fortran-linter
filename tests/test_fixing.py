@@ -83,3 +83,36 @@ class TestAutoFixing:
 
     def tearDown(self):
         pass
+
+
+def test_correctly_formatted_print_and_write_no_errors(tmp_path):
+    clean_file = tmp_path / "clean.f90"
+    clean_file.write_text(
+        'print *, "hello"\n'
+        "print *, some_value\n"
+        'write(*, *) "Hello World"\n'
+        'write(unit_out, "(\'\\"some string\\"\', I03.d, 3x)") foo\n'
+    )
+    # Should succeed with zero errors (no SystemExit)
+    main([str(clean_file), "--syntax-only"])
+
+
+def test_malformed_print_and_write_fixed_then_clean(tmp_path):
+    bad_file = tmp_path / "bad.f90"
+    bad_file.write_text(
+        'print*, "hello"\n'
+        'print *,  "extra space"\n'
+        'write(*,*)"no space"\n'
+        'write(*, *)  "extra space"\n'
+    )
+    with pytest.raises(SystemExit):
+        main([str(bad_file), "-i"])
+
+    assert bad_file.read_text() == (
+        'print *, "hello"\n'
+        'print *, "extra space"\n'
+        'write(*, *) "no space"\n'
+        'write(*, *) "extra space"\n'
+    )
+    # Second pass on linted file should report no errors
+    main([str(bad_file), "--syntax-only"])

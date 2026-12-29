@@ -129,11 +129,25 @@ class FortranRules:
         (r"\.le\.", "<=", "Replace .le. with <="),
         (r"\.leq\.", "<=", "Replace .leq. with <="),
         # Add spaces around print*, write* statements
-        (r"print\s*\*\s*,\s*", "print *, ", "Single space after 'print*,'"),
+        (
+            r"(?!print \*, (?=\S))print\s*\*\s*,\s*",
+            "print *, ",
+            "Single space after 'print*,'",
+        ),
         (
             # matches write(x..........x, y...........y)
             #                 left_arg      right_arg
             r"""
+            (?!write\(
+                (?:\w+|\*),
+                [ ]
+                (?:
+                    \*|
+                    '(?:\\'|[^'])*'|
+                    "(?:\\"|[^"])*"
+                )\)
+                [ ](?=\S)
+            )
             write\s*\(
                 \s*(?P<left_arg>\w+|\*)\s*,
                 \s*(?P<right_arg>
